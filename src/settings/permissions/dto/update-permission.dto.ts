@@ -1,0 +1,18 @@
+import { CreatePermissionDto } from "./create-permission.dto";
+import { IsNotEmpty, IsString, MaxLength } from "class-validator";
+import { ApiProperty, OmitType } from "@nestjs/swagger";
+import { i18nValidationMessage } from "nestjs-i18n";
+
+export class UpdatePermissionDto extends OmitType(CreatePermissionDto, [
+	"actions",
+]) {
+	@IsNotEmpty({ message: i18nValidationMessage("validation.NOT_EMPTY") })
+	@IsString({ message: i18nValidationMessage("validation.IS_STRING") })
+	@MaxLength(255, { message: i18nValidationMessage("validation.MAX_LENGTH") })
+	@ApiProperty({
+		description:
+			"The action half of the permission. Stored as `<group>:<action>`.",
+		example: "create",
+	})
+	action: string;
+}

@@ -1,0 +1,197 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - dev
+      - staging
+      - main
+  pull_request:
+    branches:
+      - dev
+      - staging
+      - main
+
+# A newer push to the same branch makes an in-flight run obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      # Mirrors docker-compose.yml. Nothing in the build connects to Redis today,
+      # but the app requires it at runtime, so a test step can be added without
+      # also having to change the workflow.
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Setup .env
+        run: |
+          echo "APP_NAME=CleanNest" >> .env
+          echo "APP_VERSION=1.0.0" >> .env
+          echo "APP_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "APP_PORT=8001" >> .env
+          echo "APP_URL=localhost:8001" >> .env
+          echo "APP_TIMEZONE=UTC" >> .env
+          echo "NODE_ENV=test" >> .env
+          echo "API_DOCS_ENABLED=false" >> .env
+          echo "FRONTEND_URL=http://localhost:3000" >> .env
+          echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres" >> .env
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "JWT_EXPIRES_IN=15m" >> .env
+          echo "JWT_REFRESH_EXPIRES_IN=7d" >> .env
+          echo "THROTTLER_TTL=60" >> .env
+          echo "THROTTLER_LIMIT=60" >> .env
+          echo "ALLOWED_ORIGINS=http://localhost:3000" >> .env
+          echo "ALLOWED_METHODS=GET,POST,PUT,PATCH,DELETE,OPTIONS" >> .env
+          echo "ALLOWED_HEADERS=Content-Type, Authorization" >> .env
+          echo "MAX_AGE=3600" >> .env
+          echo "CREDENTIALS=true" >> .env
+          echo "REDIS_HOST=localhost" >> .env
+          echo "REDIS_PORT=6379" >> .env
+          echo "REDIS_PASSWORD=" >> .env
+          echo "REDIS_TTL=3600" >> .env
+          echo "MAIL_HOST=localhost" >> .env
+          echo "MAIL_PORT=2525" >> .env
+          echo "MAIL_SECURE=false" >> .env
+          echo "MAIL_USERNAME=ci" >> .env
+          echo "MAIL_PASSWORD=password" >> .env
+          echo "MAIL_FROM=noreply@example.com" >> .env
+          echo "MAIL_DEFAULT_SUBJECT=Clean Nest" >> .env
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Deploy migrations
+        run: npx prisma migrate deploy
+
+      # --check / no --fix on purpose: CI must fail on a violation rather than
+      # silently rewriting files in a checkout that is thrown away.
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Run linter
+        run: npm run lint:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build application
+        run: npm run build
+
+  # deploy-dev:
+  #   name: Deploy to Development
+  #   runs-on: ubuntu-latest
+  #   needs: build
+  #   if: github.ref == 'refs/heads/dev'
+  #   environment: development
+
+  #   steps:
+  #     - name: Deploy to Dev Server
+  #       uses: appleboy/ssh-action@master
+  #       with:
+  #         host: ${{ secrets.DEV_HOST }}
+  #         username: ${{ secrets.DEV_USERNAME }}
+  #         key: ${{ secrets.DEV_SSH_KEY }}
+  #         port: ${{ secrets.DEV_PORT }}
+  #         script: |
+  #           cd ${{ secrets.DEV_APP_DIRECTORY }}
+  #           git pull origin dev
+  #           npm install
+  #           npx prisma generate
+  #           npx prisma migrate deploy
+  #           npm run build
+  #           pm2 reload ${{ secrets.DEV_PM2_APP_NAME }}
+
+  # deploy-staging:
+  #   name: Deploy to Staging
+  #   runs-on: ubuntu-latest
+  #   needs: build
+  #   if: github.ref == 'refs/heads/staging'
+  #   environment: staging
+
+  #   steps:
+  #     - name: Deploy to Staging Server
+  #       uses: appleboy/ssh-action@master
+  #       with:
+  #         host: ${{ secrets.STAGING_HOST }}
+  #         username: ${{ secrets.STAGING_USERNAME }}
+  #         key: ${{ secrets.STAGING_SSH_KEY }}
+  #         port: ${{ secrets.STAGING_PORT }}
+  #         script: |
+  #           cd ${{ secrets.STAGING_APP_DIRECTORY }}
+  #           git pull origin staging
+  #           npm install
+  #           npx prisma generate
+  #           npx prisma migrate deploy
+  #           npm run build
+  #           pm2 reload ${{ secrets.STAGING_PM2_APP_NAME }}
+
+  # deploy-production:
+  #   name: Deploy to Production
+  #   runs-on: ubuntu-latest
+  #   needs: build
+  #   if: github.ref == 'refs/heads/main'
+  #   environment: production
+
+  #   steps:
+  #     - name: Deploy to Production Server
+  #       uses: appleboy/ssh-action@master
+  #       with:
+  #         host: ${{ secrets.PRODUCTION_HOST }}
+  #         username: ${{ secrets.PRODUCTION_USERNAME }}
+  #         key: ${{ secrets.PRODUCTION_SSH_KEY }}
+  #         port: ${{ secrets.PRODUCTION_PORT }}
+  #         script: |
+  #           cd ${{ secrets.PRODUCTION_APP_DIRECTORY }}
+  #           git pull origin main
+  #           npm install
+  #           npx prisma generate
+  #           npx prisma migrate deploy
+  #           npm run build
+  #           pm2 reload ${{ secrets.PRODUCTION_PM2_APP_NAME }}

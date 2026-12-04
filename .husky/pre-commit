@@ -1,0 +1,7 @@
+npm install
+npm run format
+npm run lint
+npx prisma migrate deploy
+npx prisma generate
+npx tsc --noEmit
+npm run build
