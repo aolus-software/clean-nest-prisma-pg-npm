@@ -28,6 +28,9 @@ enum UserStatus {
 - Timestamps: `createdAt DateTime @default(now())` and `updatedAt DateTime @updatedAt`.
 - Soft delete: include `deletedAt DateTime?` on entities that are soft-deleted, and add an index covering it (`@@index([deletedAt])`) plus indexes on columns frequently queried together (e.g. `email`).
 - Use `@db.*` native type annotations where they matter (`@db.VarChar(255)`, `@db.Uuid`).
+- A new time column that the database compares with `now()` (expiry, scheduling) is
+  `@db.Timestamptz(3)`, so the comparison holds whatever the session time zone. Existing columns stay
+  as they are until a migration deliberately changes them.
 
 ## Relations
 
@@ -48,5 +51,8 @@ make db-migrate-dev      # prisma migrate dev + prisma generate
 ```
 
 - Run `make db-generate` (`prisma generate`) when you only need to refresh the typed client.
-- Never hand-edit generated migration SQL under `prisma/migrations/`.
+- Never hand-edit generated migration SQL under `prisma/migrations/`. One exception: SQL Prisma cannot
+  express (CHECK constraints, partial indexes beyond the preview feature, triggers, grants) may be
+  appended to a migration created with `npx prisma migrate dev --create-only`, before it is applied —
+  never to one that is already applied anywhere.
 - Seed data lives in `prisma/seed/` and runs via `make db-seed` (`npm run seed`).

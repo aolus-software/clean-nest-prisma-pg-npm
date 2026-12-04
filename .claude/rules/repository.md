@@ -57,6 +57,15 @@ if (!["asc", "desc"].includes(sortDirection)) {
 
 Apply the same allow-list check to every key in `queryParam.filter` before building the `where` clause.
 
+### One query at a time on a transaction client
+
+An interactive transaction (`prisma.$transaction(async (tx) => ...)`) runs on one connection. Await
+each query on `tx` in turn — never `Promise.all` over a transaction client, and keep each query's
+`include` shallow (read further relations in a follow-up query). Parallel queries on `tx` queue
+behind each other at best and, under load, hit the transaction timeout and roll the whole write back.
+The parallel count + page query below is for the pool client only: when a `tx` is passed, run them
+one after the other.
+
 ## findAll / pagination
 
 `findAll(queryParam: DatatableType)` returns `Promise<PaginationResponse<XList>>`. Run the count and the page query in parallel, then return `{ data, meta }`:

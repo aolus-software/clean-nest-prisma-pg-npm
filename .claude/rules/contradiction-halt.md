@@ -85,4 +85,5 @@ first:
 - **Tests cover only the `@utils` security helpers.** The Vitest specs in `libs/utils/src/**`
   exercise pagination clamping, LIKE escaping, token generation and hashing, and encryption. None of
   the service-level invariants above (superuser protection, cache invalidation, token consumption)
-  has a regression test; they were verified by a manual smoke run against Postgres and Redis.
+  has a regression test; they were verified by a manual smoke run against Postgres and Redis. A rule
+  with no spec has no regression test: when you change one, add a spec for it in the same change.
