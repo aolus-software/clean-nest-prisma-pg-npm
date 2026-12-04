@@ -23,7 +23,8 @@
 		"test:e2e": "vitest run --config ./vitest.config.e2e.mts",
 		"prepare": "husky",
 		"seed": "tsx prisma/seed/index.ts",
-		"test:debug": "vitest --inspect-brk --no-file-parallelism"
+		"test:debug": "vitest --inspect-brk --no-file-parallelism",
+		"env:check": "tsx scripts/check-env.ts"
 	},
 	"dependencies": {
 		"@fastify/helmet": "^13.2.0",

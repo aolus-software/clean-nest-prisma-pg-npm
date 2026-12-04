@@ -14,12 +14,13 @@ Use **npm** on **Node.js 26** (`nvm use` reads `.nvmrc`). The `Makefile` is the 
 # Development
 make dev                 # npm run start:dev (watch)
 npm run start:debug      # debugger
-make build               # npm run build (nest build / rspack bundle)
+make build               # env:check, then npm run build (nest build / rspack bundle)
 npm run start:prod       # node dist/main
 
 # Quality
 make lint                # eslint --fix on {src,apps,libs}/**/*.ts
 make format              # prettier --write
+make env-check           # validate .env with the envalid schema (ENV=production for prod rules)
 
 # Tests
 make test                # vitest (unit, *.spec.ts)
@@ -38,7 +39,7 @@ make db-reset            # prisma migrate reset --force + seed
 npx prisma migrate dev --name <name>   # create a migration from schema changes
 
 # Deployment (PM2)
-make deploy-dev          # install + migrate + generate + build, then start/reload pm2 app
+make deploy-dev          # install + env:check + migrate + generate + build, then start/reload pm2 app
 make deploy-staging
 make deploy-production
 make pm2-status          # pm2 list
@@ -46,7 +47,7 @@ make pm2-logs-dev        # also pm2-logs-staging / pm2-logs-production
 make pm2-stop-dev        # also pm2-stop-staging / pm2-stop-production
 ```
 
-Deploys are driven by `ecosystem.config.js`, which defines one PM2 app per environment named `clean-nest-prisma-pg-<env>` (`PM2_APP_PREFIX` in the `Makefile` must match). Each `deploy-<env>` target runs the full prep sequence, then **reloads** the app if it already exists (zero-downtime under cluster mode) or starts it from the ecosystem file if not. `pm2` must be on `PATH`; override with `make deploy-dev PM2='npx pm2'`. Production runs `instances: "max"` in cluster mode, dev and staging run a single fork.
+Deploys are driven by `ecosystem.config.js`, which defines one PM2 app per environment named `clean-nest-prisma-pg-<env>` (`PM2_APP_PREFIX` in the `Makefile` must match). Each `deploy-<env>` target runs the full prep sequence (starting with `NODE_ENV=<env> npm run env:check`, so a bad `.env` stops the deploy before any migration), then **reloads** the app if it already exists (zero-downtime under cluster mode) or starts it from the ecosystem file if not. `pm2` must be on `PATH`; override with `make deploy-dev PM2='npx pm2'`. Production runs `instances: "max"` in cluster mode, dev and staging run a single fork.
 
 `NODE_ENV` is set per app to `dev` / `staging` / `production` — all three are in the envalid `choices` list. Adding an environment means adding it to **both** `ecosystem.config.js` and `getEnv()`, or the process exits at boot. The `/docs` UI is gated by `API_DOCS_ENABLED`, not by `NODE_ENV`.
 

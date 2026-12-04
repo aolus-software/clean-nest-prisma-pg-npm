@@ -49,6 +49,14 @@ support 7 yet); `keyv` / `@keyv/redis` stay on 5 (what `cache-manager` 7 is buil
 unconditionally when the optional package is absent; it is a runtime log line, not an install warning,
 and installing `preview-email` only for that would add a large dependency tree.
 
+## 2026-12-04 — Validate the environment before build and deploy
+
+**D15. `env:check` runs the app's own envalid schema without booting it** (`scripts/check-env.ts`,
+via `tsx`). `make build`, `make deploy-prep`, every `deploy-<env>` target (with `NODE_ENV=<env>`, so
+the production rules apply on a production deploy) and CI run it first. It is deliberately **not**
+part of `npm run build`: the bundle holds no env values, so a CI or container build must not need a
+complete `.env` with real secrets just to compile.
+
 ## 2026-12-04 — Security sweep (audit-findings.md §S)
 
 **D7. Superuser stays a role name, but the name is frozen.** Rather than a schema change (an

@@ -8,6 +8,9 @@ A variable with no default is **required** — the process exits at boot if it i
 envalid treats `VAR=` (empty) as *provided*, so an empty value does not fall back to the default; it
 fails validation instead.
 
+`npm run env:check` (`make env-check`, `ENV=production` for the production-only rules) runs the
+same validation without starting the app. `make build`, every deploy target and CI run it first.
+
 Adding one means editing three places in `libs/config/src/env/index.ts` — the `IEnvConfig` interface,
 the `cleanEnv` schema, and the returned object — then `.env.example` and this file.
 

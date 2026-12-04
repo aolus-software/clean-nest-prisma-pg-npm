@@ -101,6 +101,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Same envalid schema the app runs at boot; fails before any migration.
+      - name: Validate environment
+        run: npm run env:check
+
       - name: Generate Prisma client
         run: npx prisma generate
 

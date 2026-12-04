@@ -337,7 +337,7 @@ make deploy-staging
 make deploy-production
 ```
 
-Each target runs the full sequence — `npm ci`, `prisma migrate deploy`, `prisma generate`, `npm run build` — then **reloads** the PM2 app if it is already running (zero-downtime in cluster mode) or starts it from the ecosystem file if not, and finally `pm2 save`.
+Each target runs the full sequence — `npm ci`, `npm run env:check` (with the target `NODE_ENV`), `prisma migrate deploy`, `prisma generate`, `npm run build` — then **reloads** the PM2 app if it is already running (zero-downtime in cluster mode) or starts it from the ecosystem file if not, and finally `pm2 save`.
 
 Managing running processes:
 
@@ -372,6 +372,7 @@ make pm2-stop-dev          # also pm2-stop-staging / pm2-stop-production
 | `npm run test:e2e`    | Run end-to-end tests                      |
 | `npm run test:cov`    | Run tests with coverage                   |
 | `npm run seed`        | Run database seeders                      |
+| `npm run env:check`   | Validate the environment without starting the app |
 
 ## Make Commands
 
@@ -395,7 +396,8 @@ For convenience, a Makefile is provided with shortcut commands:
 | `make db-seed`           | Run database seeder                                |
 | `make db-reset`          | Reset the database                                 |
 | `make db-studio`         | Start Prisma Studio                                |
-| `make deploy-prep`       | Prepare for deployment (install, migrate, build)   |
+| `make env-check`         | Validate `.env` with the envalid schema (`ENV=production` for prod rules) |
+| `make deploy-prep`       | Prepare for deployment (install, env check, migrate, build) |
 | `make deploy-dev`        | Deploy and start/reload the `dev` PM2 app          |
 | `make deploy-staging`    | Deploy and start/reload the `staging` PM2 app      |
 | `make deploy-production` | Deploy and start/reload the `production` PM2 app   |

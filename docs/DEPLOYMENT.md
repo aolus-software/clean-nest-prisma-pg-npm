@@ -40,10 +40,13 @@ Each target runs the same preparation and then either **reloads** the app if PM2
 
 The preparation sequence:
 
-1. `npm install`
-2. `prisma migrate deploy` — applies pending migrations
-3. `prisma generate` — regenerates the typed client
-4. `npm run build`
+1. `npm ci`
+2. `NODE_ENV=<env> npm run env:check` — validates `.env` with the app's envalid schema under the
+   target environment's rules (production refuses `change-me` secrets and a wildcard origin) and
+   stops the deploy before anything touches the database
+3. `prisma migrate deploy` — applies pending migrations
+4. `prisma generate` — regenerates the typed client
+5. `npm run build`
 
 `pm2` must be on `PATH`. Override the binary if it is not:
 
@@ -90,7 +93,8 @@ health checks reach a worker.
 
 ## Before the first deploy
 
-- Copy `.env.example` to `.env` and fill in every **required** variable — see
+- Copy `.env.example` to `.env` and fill in every **required** variable, then run
+  `make env-check ENV=production` (or the target environment) to validate it — see
   [CONFIGURATION.md](./CONFIGURATION.md). Leaving one empty (`VAR=`) fails validation just as surely
   as omitting it.
 - Decide `API_DOCS_ENABLED`. It defaults to `false`; leaving it unset is the safe choice for
