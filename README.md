@@ -101,8 +101,8 @@ Before you begin, ensure you have the following installed:
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/aolus-software/clean-nest-prisma-pg.git
-   cd clean-nest-prisma-pg
+   git clone https://github.com/aolus-software/clean-nest-prisma-pg-npm.git
+   cd clean-nest-prisma-pg-npm
    ```
 
 2. **Install dependencies**

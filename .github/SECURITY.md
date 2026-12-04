@@ -12,7 +12,7 @@ projects built from the template are expected to pull them forward themselves. O
 
 Report it privately through GitHub Security Advisories:
 
-<https://github.com/aolus-software/clean-nest-prisma-pg/security/advisories/new>
+<https://github.com/aolus-software/clean-nest-prisma-pg-npm/security/advisories/new>
 
 That creates a private thread visible only to the maintainers. If you cannot use GitHub Advisories,
 open a regular issue that says only "security report, please provide a private contact" with no
